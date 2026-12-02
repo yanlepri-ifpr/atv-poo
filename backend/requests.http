@@ -1,0 +1,153 @@
+@baseUrl = http://localhost:3000
+
+@refrigeranteId = 1
+@detergenteId = 2
+@bebidasId = 1
+
+###############################################
+# PRODUTOS
+###############################################
+
+### [PRINT] GET /produtos - listar todos (ordenado por nome, com categoria)
+GET {{baseUrl}}/produtos
+
+### [PRINT] GET /produtos/:id - buscar produto por id (sucesso)
+GET {{baseUrl}}/produtos/{{refrigeranteId}}
+
+### [PRINT/ERRO] GET /produtos/999 - produto inexistente (404)
+GET {{baseUrl}}/produtos/999
+
+### [PRINT/ERRO] GET /produtos/abc - id não numérico (400)
+GET {{baseUrl}}/produtos/abc
+
+### [PRINT] POST /produtos - cadastrar Suco de Uva (201)
+# @name createSuco
+POST {{baseUrl}}/produtos
+Content-Type: application/json
+
+{
+  "nome": "Suco de Uva",
+  "preco": 6.00,
+  "quantidade": 10,
+  "categoriaId": {{bebidasId}}
+}
+
+### [PRINT/ERRO] POST /produtos - categoriaId inexistente (404)
+POST {{baseUrl}}/produtos
+Content-Type: application/json
+
+{
+  "nome": "Produto Categoria Invalida",
+  "preco": 5.00,
+  "quantidade": 1,
+  "categoriaId": 999
+}
+
+### [PRINT/ERRO] POST /produtos - sem preco (400)
+POST {{baseUrl}}/produtos
+Content-Type: application/json
+
+{
+  "nome": "Produto Sem Preco",
+  "quantidade": 1,
+  "categoriaId": {{bebidasId}}
+}
+
+### [PRINT/ERRO] POST /produtos - campo extra não permitido (400)
+POST {{baseUrl}}/produtos
+Content-Type: application/json
+
+{
+  "nome": "Produto Com Campo Extra",
+  "preco": 1.00,
+  "quantidade": 1,
+  "categoriaId": {{bebidasId}},
+  "desconto": 1
+}
+
+###############################################
+# MOVIMENTAÇÕES
+###############################################
+
+### [PRINT] POST /movimentacoes - entrada de 10 Detergentes (estoque 5 -> 15)
+# @name entradaDetergente
+POST {{baseUrl}}/movimentacoes
+Content-Type: application/json
+
+{
+  "produtoId": {{detergenteId}},
+  "tipo": "ENTRADA",
+  "quantidade": 10
+}
+
+### [PRINT] GET /movimentacoes - histórico (mais recente primeiro, produto com categoria)
+GET {{baseUrl}}/movimentacoes
+
+### [PRINT] POST /movimentacoes - saída de 3 Refrigerantes (estoque 20 -> 17)
+# @name saidaRefrigerante
+POST {{baseUrl}}/movimentacoes
+Content-Type: application/json
+
+{
+  "produtoId": {{refrigeranteId}},
+  "tipo": "SAIDA",
+  "quantidade": 3
+}
+
+### [PRINT] GET /produtos/{{refrigeranteId}} - conferir estoque do Refrigerante 2L = 17
+GET {{baseUrl}}/produtos/{{refrigeranteId}}
+
+### [PRINT/ERRO] POST /movimentacoes - saída maior que estoque (400)
+# Deve retornar: "Estoque insuficiente. Disponível: X, solicitado: Y"
+POST {{baseUrl}}/movimentacoes
+Content-Type: application/json
+
+{
+  "produtoId": {{detergenteId}},
+  "tipo": "SAIDA",
+  "quantidade": 50
+}
+
+### [PRINT/ERRO] POST /movimentacoes - tipo inválido (400)
+POST {{baseUrl}}/movimentacoes
+Content-Type: application/json
+
+{
+  "produtoId": {{detergenteId}},
+  "tipo": "TROCA",
+  "quantidade": 1
+}
+
+### [PRINT/ERRO] POST /movimentacoes - quantidade 0 (400)
+POST {{baseUrl}}/movimentacoes
+Content-Type: application/json
+
+{
+  "produtoId": {{detergenteId}},
+  "tipo": "ENTRADA",
+  "quantidade": 0
+}
+
+### [PRINT/ERRO] POST /movimentacoes - produto inexistente (404)
+POST {{baseUrl}}/movimentacoes
+Content-Type: application/json
+
+{
+  "produtoId": 999,
+  "tipo": "ENTRADA",
+  "quantidade": 1
+}
+
+###############################################
+# DELETE PRODUTO (após movimentações existirem)
+###############################################
+
+### [PRINT/ERRO] DELETE /produtos/:id - Detergente com movimentações (409)
+DELETE {{baseUrl}}/produtos/{{detergenteId}}
+
+### [PRINT] DELETE /produtos/:id - Suco de Uva sem movimentações (sucesso)
+# Usa o id retornado no POST "createSuco". Se a variável não resolver, substitua manualmente.
+DELETE {{baseUrl}}/produtos/{{createSuco.response.body.id}}
+
+### [PRINT] GET /produtos - conferir remoção do Suco de Uva
+GET {{baseUrl}}/produtos
